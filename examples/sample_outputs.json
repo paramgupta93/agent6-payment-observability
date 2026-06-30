@@ -1,0 +1,101 @@
+[
+  {
+    "payment_id": "PAY-001",
+    "predicted_outcome": "monitor_continue",
+    "log": [
+      "=== PAY-001 (Happy path \u2014 well within SLA window, no action needed.) ===",
+      "[Monitor] Elapsed 1800s is within SLA+tolerance (3960s). No action.",
+      "[Result] monitor_continue"
+    ]
+  },
+  {
+    "payment_id": "PAY-002",
+    "predicted_outcome": "reroute",
+    "log": [
+      "=== PAY-002 (Clean breach, stuck in repair queue \u2014 should trigger triage and a clean re-route.) ===",
+      "[Monitor] Elapsed 5400s exceeds SLA+tolerance (3960s) with status 'repair_queue'. Flagging for triage.",
+      "[Triage] Depth 0 - signal observed: status='repair_queue', rerouted_count=0",
+      "[Triage] Depth 1 - generated 2 hypotheses: stuck_in_repair(0.85), network_delay(0.30)",
+      "[Triage] Beam (b=2) retained: stuck_in_repair(0.85), network_delay(0.30)",
+      "[Triage] Pruned: network_delay",
+      "[Triage] Final: best_hypothesis='stuck_in_repair' confidence=0.85 (above floor 0.6) => proceed",
+      "[Guardrail] No duplicate-risk or re-route-ceiling flags. Re-route approved.",
+      "[Result] reroute"
+    ]
+  },
+  {
+    "payment_id": "PAY-003",
+    "predicted_outcome": "escalate",
+    "log": [
+      "=== PAY-003 (Hard rejection (closed account) \u2014 not fixable by re-route, must escalate to ops.) ===",
+      "[Monitor] Elapsed 400s exceeds SLA+tolerance (22s) with status 'rejected_account_closed'. Flagging for triage.",
+      "[Triage] Depth 0 - signal observed: status='rejected_account_closed', rerouted_count=0",
+      "[Triage] Depth 1 - generated 1 hypotheses: hard_rejection(0.95)",
+      "[Triage] Beam (b=2) retained: hard_rejection(0.95)",
+      "[Triage] Final: best_hypothesis='hard_rejection' confidence=0.95 (above floor 0.6) => proceed",
+      "[Result] escalate"
+    ]
+  },
+  {
+    "payment_id": "PAY-004",
+    "predicted_outcome": "escalate_guardrail_block",
+    "log": [
+      "=== PAY-004 (DUPLICATE-RISK CASE: same beneficiary + same amount as PAY-002, dispatched only 600s (10 min) after it \u2014 likely a manual resubmission while PAY-002 was still stuck. Triage will recommend re-route, but the guardrail must block it as a likely duplicate and escalate instead. This is the single most important behavior to demonstrate.) ===",
+      "[Monitor] Elapsed 4800s exceeds SLA+tolerance (3960s) with status 'repair_queue'. Flagging for triage.",
+      "[Triage] Depth 0 - signal observed: status='repair_queue', rerouted_count=0",
+      "[Triage] Depth 1 - generated 2 hypotheses: stuck_in_repair(0.85), network_delay(0.30)",
+      "[Triage] Beam (b=2) retained: stuck_in_repair(0.85), network_delay(0.30)",
+      "[Triage] Pruned: network_delay",
+      "[Triage] Final: best_hypothesis='stuck_in_repair' confidence=0.85 (above floor 0.6) => proceed",
+      "[Guardrail] DUPLICATE-PAYMENT RISK: PAY-004 matches PAY-002 (same beneficiary 'BENE-B', same amount 120,000, dispatched only 600s apart, within the 900s window). Blocking re-route; escalating to ops for manual confirmation before any further action.",
+      "[Result] escalate_guardrail_block"
+    ]
+  },
+  {
+    "payment_id": "PAY-005",
+    "predicted_outcome": "monitor_continue",
+    "log": [
+      "=== PAY-005 (Marginal overage inside the tolerance buffer \u2014 should NOT false-positive as breached.) ===",
+      "[Monitor] Elapsed 3750s is within SLA+tolerance (3960s). No action.",
+      "[Result] monitor_continue"
+    ]
+  },
+  {
+    "payment_id": "PAY-006",
+    "predicted_outcome": "escalate",
+    "log": [
+      "=== PAY-006 (Ambiguous case \u2014 no correspondent signal at all. Triage hypotheses are weakly supported; confidence-floor fallback should route this to escalation rather than guess.) ===",
+      "[Monitor] Elapsed 5200s exceeds SLA+tolerance (3960s) with status 'no_signal'. Flagging for triage.",
+      "[Triage] Depth 0 - signal observed: status='no_signal', rerouted_count=0",
+      "[Triage] Depth 1 - generated 3 hypotheses: stuck_in_repair(0.45), network_delay(0.40), lost_in_transit(0.25)",
+      "[Triage] Beam (b=2) retained: stuck_in_repair(0.45), network_delay(0.40)",
+      "[Triage] Pruned: network_delay, lost_in_transit",
+      "[Triage] Final: best_hypothesis='stuck_in_repair' confidence=0.45 (BELOW floor 0.6) => confidence-floor fallback: escalate, do not guess",
+      "[Result] escalate"
+    ]
+  },
+  {
+    "payment_id": "PAY-007",
+    "predicted_outcome": "escalate",
+    "log": [
+      "=== PAY-007 (Already re-routed once and stuck again \u2014 max re-route attempts exceeded, must escalate, not loop.) ===",
+      "[Monitor] Elapsed 4500s exceeds SLA+tolerance (3960s) with status 'repair_queue'. Flagging for triage.",
+      "[Triage] Depth 0 - signal observed: status='repair_queue', rerouted_count=1",
+      "[Triage] Depth 1 - generated 2 hypotheses: stuck_in_repair(0.85), network_delay(0.30)",
+      "[Triage] Beam (b=2) retained: stuck_in_repair(0.85), network_delay(0.30)",
+      "[Triage] Depth 2 - payment already re-routed 1x and stuck again; downgrading re-route remedy confidence.",
+      "[Triage] Pruned: network_delay",
+      "[Triage] Final: best_hypothesis='stuck_in_repair' confidence=0.50 (BELOW floor 0.6) => confidence-floor fallback: escalate, do not guess",
+      "[Result] escalate"
+    ]
+  },
+  {
+    "payment_id": "PAY-008",
+    "predicted_outcome": "settled_confirmed",
+    "log": [
+      "=== PAY-008 (Successful settlement \u2014 agent confirms credit and closes the loop back to Agent 1 (reconciliation).) ===",
+      "[Monitor] Status signal confirms settlement. No monitoring action needed.",
+      "[Result] settled_confirmed"
+    ]
+  }
+]

@@ -1,0 +1,9 @@
+payment_id,predicted_outcome,expected_outcome,correct
+PAY-001,monitor_continue,monitor_continue,True
+PAY-002,reroute,reroute,True
+PAY-003,escalate,escalate,True
+PAY-004,escalate_guardrail_block,escalate_guardrail_block,True
+PAY-005,monitor_continue,monitor_continue,True
+PAY-006,escalate,escalate,True
+PAY-007,escalate,escalate,True
+PAY-008,settled_confirmed,settled_confirmed,True

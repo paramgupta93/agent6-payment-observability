@@ -1,0 +1,98 @@
+[
+  {
+    "payment_id": "PAY-001",
+    "rail": "SWIFT",
+    "beneficiary_id": "BENE-A",
+    "amount": 50000,
+    "expected_sla_seconds": 3600,
+    "elapsed_seconds": 1800,
+    "dispatch_time": 0,
+    "last_status": "in_flight",
+    "rerouted_count": 0,
+    "scenario_note": "Happy path \u2014 well within SLA window, no action needed."
+  },
+  {
+    "payment_id": "PAY-002",
+    "rail": "SWIFT",
+    "beneficiary_id": "BENE-B",
+    "amount": 120000,
+    "expected_sla_seconds": 3600,
+    "elapsed_seconds": 5400,
+    "dispatch_time": 1000,
+    "last_status": "repair_queue",
+    "rerouted_count": 0,
+    "scenario_note": "Clean breach, stuck in repair queue \u2014 should trigger triage and a clean re-route."
+  },
+  {
+    "payment_id": "PAY-003",
+    "rail": "RTP",
+    "beneficiary_id": "BENE-C",
+    "amount": 8000,
+    "expected_sla_seconds": 20,
+    "elapsed_seconds": 400,
+    "dispatch_time": 2000,
+    "last_status": "rejected_account_closed",
+    "rerouted_count": 0,
+    "scenario_note": "Hard rejection (closed account) \u2014 not fixable by re-route, must escalate to ops."
+  },
+  {
+    "payment_id": "PAY-004",
+    "rail": "SWIFT",
+    "beneficiary_id": "BENE-B",
+    "amount": 120000,
+    "expected_sla_seconds": 3600,
+    "elapsed_seconds": 4800,
+    "dispatch_time": 1600,
+    "last_status": "repair_queue",
+    "rerouted_count": 0,
+    "scenario_note": "DUPLICATE-RISK CASE: same beneficiary + same amount as PAY-002, dispatched only 600s (10 min) after it \u2014 likely a manual resubmission while PAY-002 was still stuck. Triage will recommend re-route, but the guardrail must block it as a likely duplicate and escalate instead. This is the single most important behavior to demonstrate."
+  },
+  {
+    "payment_id": "PAY-005",
+    "rail": "SWIFT",
+    "beneficiary_id": "BENE-D",
+    "amount": 30000,
+    "expected_sla_seconds": 3600,
+    "elapsed_seconds": 3750,
+    "dispatch_time": 3000,
+    "last_status": "in_flight",
+    "rerouted_count": 0,
+    "scenario_note": "Marginal overage inside the tolerance buffer \u2014 should NOT false-positive as breached."
+  },
+  {
+    "payment_id": "PAY-006",
+    "rail": "SWIFT",
+    "beneficiary_id": "BENE-E",
+    "amount": 75000,
+    "expected_sla_seconds": 3600,
+    "elapsed_seconds": 5200,
+    "dispatch_time": 4000,
+    "last_status": "no_signal",
+    "rerouted_count": 0,
+    "scenario_note": "Ambiguous case \u2014 no correspondent signal at all. Triage hypotheses are weakly supported; confidence-floor fallback should route this to escalation rather than guess."
+  },
+  {
+    "payment_id": "PAY-007",
+    "rail": "SWIFT",
+    "beneficiary_id": "BENE-F",
+    "amount": 200000,
+    "expected_sla_seconds": 3600,
+    "elapsed_seconds": 4500,
+    "dispatch_time": 5000,
+    "last_status": "repair_queue",
+    "rerouted_count": 1,
+    "scenario_note": "Already re-routed once and stuck again \u2014 max re-route attempts exceeded, must escalate, not loop."
+  },
+  {
+    "payment_id": "PAY-008",
+    "rail": "RTP",
+    "beneficiary_id": "BENE-G",
+    "amount": 15000,
+    "expected_sla_seconds": 20,
+    "elapsed_seconds": 18,
+    "dispatch_time": 6000,
+    "last_status": "settled",
+    "rerouted_count": 0,
+    "scenario_note": "Successful settlement \u2014 agent confirms credit and closes the loop back to Agent 1 (reconciliation)."
+  }
+]
